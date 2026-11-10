@@ -1,0 +1,9 @@
+---
+import MathEnv from "./MathEnv.astro";
+
+interface Props {
+  name?: string;
+}
+---
+
+<MathEnv kind="Corollary" {...Astro.props}><slot /></MathEnv>

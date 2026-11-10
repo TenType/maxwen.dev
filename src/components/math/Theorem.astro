@@ -1,0 +1,9 @@
+---
+import MathEnv from "./MathEnv.astro";
+
+interface Props {
+  name?: string;
+}
+---
+
+<MathEnv kind="Theorem" {...Astro.props}><slot /></MathEnv>

@@ -1,0 +1,77 @@
+---
+interface Props {
+  kind: string;
+  name?: string;
+}
+
+const { kind, name } = Astro.props;
+const slug = kind.toLowerCase();
+---
+
+<div class:list={["math-env", `math-env-${slug}`]}>
+  <p class="math-env-label">
+    <span class="math-env-kind">{kind}</span>{
+      name && <span class="math-env-name"> ({name})</span>
+    }.
+  </p>
+  <div class="math-env-body">
+    <slot />
+  </div>
+</div>
+
+<style>
+  .math-env {
+    margin: 1.5em 0;
+    padding: 0.75em 1em;
+    border-left: 4px solid var(--math-env-color, var(--accent));
+    border-radius: 0 8px 8px 0;
+    background: rgba(var(--gray), 8%);
+  }
+  .math-env-definition {
+    --math-env-color: #3b82f6;
+  }
+  .math-env-theorem {
+    --math-env-color: #e11d48;
+  }
+  .math-env-lemma {
+    --math-env-color: #10b981;
+  }
+  .math-env-proposition {
+    --math-env-color: #f59e0b;
+  }
+  .math-env-corollary {
+    --math-env-color: #8b5cf6;
+  }
+  .math-env-example,
+  .math-env-remark {
+    margin: 1em 0;
+    padding: 0;
+    border-left: none;
+    border-radius: 0;
+    background: none;
+  }
+  .math-env-example .math-env-label,
+  .math-env-remark .math-env-label {
+    float: left;
+    margin: 0 0.35em 0 0;
+  }
+  .math-env.numbered {
+    counter-increment: math-env;
+  }
+  .math-env-label {
+    margin: 0 0 0.5em 0;
+    font-weight: 700;
+  }
+  .math-env-num::before {
+    content: " " counter(math-env);
+  }
+  .math-env-name {
+    font-weight: 400;
+  }
+  .math-env-body > :global(:first-child) {
+    margin-top: 0;
+  }
+  .math-env-body > :global(:last-child) {
+    margin-bottom: 0;
+  }
+</style>

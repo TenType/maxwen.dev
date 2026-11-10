@@ -1,0 +1,35 @@
+---
+import katex from "katex";
+
+interface Props {
+  name?: string;
+}
+
+const { name } = Astro.props;
+const qed = katex.renderToString("\\blacksquare");
+---
+
+<div class="proof">
+  <span class="proof-label">Proof{name && ` (${name})`}.</span>
+  <slot />
+  <span class="proof-qed" set:html={qed} />
+</div>
+
+<style>
+  .proof {
+    position: relative;
+  }
+  .proof-label {
+    float: left;
+    margin-right: 0.35em;
+    font-style: italic;
+  }
+  .proof > :global(:nth-last-child(2)) {
+    padding-right: 1.5em;
+  }
+  .proof-qed {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
+</style>
