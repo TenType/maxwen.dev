@@ -1,0 +1,72 @@
+---
+
+---
+
+<div class="lambda">
+  <canvas aria-hidden="true"></canvas>
+</div>
+
+<style>
+  .lambda {
+    display: flex;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { mountLambda } from "../scripts/lambda";
+
+  const GLYPHS = [..."λλλ&'<>{}::;*#01→⊢τΓfnletmutimpl?!$%="];
+  const SCALES: [string, number][] = [
+    ["(max-width: 600px)", 0.62],
+    ["(max-width: 860px)", 0.8],
+  ];
+
+  const root = document.documentElement;
+  const canvas = document.querySelector<HTMLCanvasElement>(".lambda canvas")!;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const queries = SCALES.map(([query, scale]) => ({
+    media: matchMedia(query),
+    scale,
+  }));
+
+  const cssVar = (name: string) =>
+    getComputedStyle(root).getPropertyValue(name).trim();
+  const palette = () => {
+    const accent = cssVar("--accent");
+    return [
+      accent,
+      accent,
+      accent,
+      cssVar("--accent-soft"),
+      cssVar("--fg"),
+      cssVar("--body"),
+    ];
+  };
+  const currentScale = () => queries.find((q) => q.media.matches)?.scale ?? 1;
+
+  const fontFamily = cssVar("--font-mono");
+  let lambda: ReturnType<typeof mountLambda> | undefined;
+
+  const mount = () => {
+    lambda?.destroy();
+    lambda = mountLambda(canvas, {
+      colors: palette(),
+      glyphs: GLYPHS,
+      fontFamily,
+      scale: currentScale(),
+      animate: !reducedMotion.matches,
+    });
+  };
+
+  mount();
+  queries.forEach(({ media }) => media.addEventListener("change", mount));
+  reducedMotion.addEventListener("change", mount);
+  new MutationObserver(() => lambda?.setColors(palette())).observe(root, {
+    attributeFilter: ["class"],
+  });
+</script>
