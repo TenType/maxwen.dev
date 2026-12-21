@@ -1,144 +1,77 @@
 ---
 import { Image } from "astro:assets";
-import { getCollection } from "astro:content";
-import BaseHead from "../../components/BaseHead.astro";
-import Footer from "../../components/Footer.astro";
 import FormattedDate from "../../components/FormattedDate.astro";
-import Header from "../../components/Header.astro";
 import { SITE_DESCRIPTION, SITE_TITLE } from "../../consts";
+import Page from "../../layouts/Page.astro";
+import { getPosts } from "../../lib/posts";
 import "../../styles/blog-post.css";
 
-const posts = (await getCollection("blog")).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
+const posts = await getPosts();
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-    <style>
-      ul {
-        display: flex;
-        flex-direction: column;
-        gap: 2rem;
-        list-style-type: none;
-        margin: 0;
-        padding: 0;
+<Page title={`Blog | ${SITE_TITLE}`} description={SITE_DESCRIPTION}>
+  <section>
+    <h1>Blog</h1>
+    <ul>
+      {
+        posts.map((post) => {
+          const isPublished = post.data.published;
+          const content = (
+            <>
+              {post.data.thumbnail && (
+                <Image
+                  src={post.data.thumbnail}
+                  alt=""
+                  class="thumbnail"
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+              <div class="content">
+                <div class="header-row">
+                  <h2 class="title">{post.data.title}</h2>
+                  <p class="date">
+                    <FormattedDate date={post.data.pubDate} />
+                  </p>
+                </div>
+                <p class="description">{post.data.description}</p>
+              </div>
+            </>
+          );
+          return (
+            <li class:list={["blog-post", { unpublished: !isPublished }]}>
+              {isPublished ? (
+                <a href={`/blog/${post.id}/`}>{content}</a>
+              ) : (
+                <div class="unpublished-wrapper">{content}</div>
+              )}
+            </li>
+          );
+        })
       }
-      ul li {
-        width: 100%;
-      }
-      @media (max-width: 720px) {
-        ul {
-          gap: 1.5rem;
-        }
-      }
+    </ul>
+  </section>
+</Page>
 
-      ul li {
-        opacity: 0;
-        transform: translateY(30px);
-      }
-      ul li.visible {
-        animation: puzzleClick 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-      }
-      @keyframes puzzleClick {
-        0% {
-          opacity: 0;
-          transform: translateY(30px);
-        }
-        50% {
-          opacity: 1;
-          transform: translateY(-8px);
-        }
-        100% {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-    </style>
-  </head>
-  <body>
-    <Header />
-    <main>
-      <section>
-        <ul>
-          {
-            posts.map((post) => {
-              const isPublished = post.data.published !== false;
-              const content = (
-                <>
-                  {post.data.thumbnail && (
-                    <Image
-                      src={post.data.thumbnail}
-                      alt=""
-                      class="thumbnail"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  )}
-                  <div class="content">
-                    <div class="header-row">
-                      <h4 class="title">{post.data.title}</h4>
-                      <p class="date">
-                        <FormattedDate date={post.data.pubDate} />
-                      </p>
-                    </div>
-                    <p class="description">{post.data.description}</p>
-                  </div>
-                </>
-              );
-              return (
-                <li class={`blog-post ${!isPublished ? "unpublished" : ""}`}>
-                  {isPublished ? (
-                    <a href={`/blog/${post.id}/`}>{content}</a>
-                  ) : (
-                    <div class="unpublished-wrapper">{content}</div>
-                  )}
-                </li>
-              );
-            })
-          }
-        </ul>
-      </section>
-    </main>
-    <Footer />
-    <script>
-      const init = () => {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            const visibleEntries = entries
-              .filter((entry) => entry.isIntersecting)
-              .sort(
-                (a, b) => a.boundingClientRect.top - b.boundingClientRect.top,
-              );
-
-            const delayPerItem = Math.min(
-              100,
-              300 / Math.max(visibleEntries.length, 1),
-            );
-
-            visibleEntries.forEach((entry, index) => {
-              const item = entry.target as HTMLElement;
-              item.style.animationDelay = `${index * delayPerItem}ms`;
-              item.classList.add("visible");
-              observer.unobserve(entry.target);
-            });
-          },
-          { rootMargin: "50px", threshold: 0.1 },
-        );
-
-        document
-          .querySelectorAll("ul li")
-          .forEach((item) => observer.observe(item));
-      };
-
-      // Run when idle or after 100ms max
-      if ("requestIdleCallback" in window) {
-        requestIdleCallback(init, { timeout: 100 });
-      } else {
-        setTimeout(init, 0);
-      }
-    </script>
-  </body>
-</html>
+<style>
+  section {
+    max-width: 760px;
+    padding: 24px 0 8px;
+  }
+  h1 {
+    margin-bottom: 32px;
+  }
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (max-width: 720px) {
+    ul {
+      gap: 2.25rem;
+    }
+  }
+</style>
