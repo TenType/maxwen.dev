@@ -2,7 +2,7 @@
 
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import rehypeKatex from "rehype-katex";
 import remarkMath from "remark-math";
 
@@ -14,5 +14,18 @@ export default defineConfig({
         // Render LaTeX: $inline$ and $$display$$ math in .md and .mdx files
         remarkPlugins: [remarkMath],
         rehypePlugins: [rehypeKatex],
+    },
+    experimental: {
+        fonts: [
+            {
+                provider: fontProviders.google(),
+                name: "Red Hat Text",
+                cssVariable: "--font-red-hat-text",
+                weights: ["400 700"],
+                styles: ["normal", "italic"],
+                subsets: ["latin"],
+                fallbacks: ["system-ui", "sans-serif"],
+            },
+        ],
     },
 });
