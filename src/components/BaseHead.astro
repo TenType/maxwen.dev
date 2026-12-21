@@ -3,6 +3,7 @@
 // all pages through the use of the <BaseHead /> component.
 import "../styles/global.css";
 import type { ImageMetadata } from "astro";
+import { Font } from "astro:assets";
 import FallbackImage from "../assets/placeholder.jpg";
 import { SITE_TITLE } from "../consts";
 
@@ -45,35 +46,7 @@ const { title, description, image = FallbackImage } = Astro.props;
   document.documentElement.classList[isDark ? "add" : "remove"]("dark");
 </script>
 
-<!-- Font preloads -->
-<link
-  rel="preload"
-  href="/fonts/open-sans-v44-latin-700.woff2"
-  as="font"
-  type="font/woff2"
-  crossorigin="anonymous"
-/>
-<link
-  rel="preload"
-  href="/fonts/open-sans-v44-latin-800.woff2"
-  as="font"
-  type="font/woff2"
-  crossorigin="anonymous"
-/>
-<link
-  rel="preload"
-  href="/fonts/open-sans-v44-latin-italic.woff2"
-  as="font"
-  type="font/woff2"
-  crossorigin="anonymous"
-/>
-<link
-  rel="preload"
-  href="/fonts/open-sans-v44-latin-regular.woff2"
-  as="font"
-  type="font/woff2"
-  crossorigin="anonymous"
-/>
+<Font cssVariable="--font-red-hat-text" preload />
 
 <!-- Canonical URL -->
 <link rel="canonical" href={canonicalURL} />
