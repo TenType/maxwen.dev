@@ -4,73 +4,45 @@ import HeaderLink from "./HeaderLink.astro";
 import ThemeToggle from "./ThemeToggle.astro";
 ---
 
-<header>
-  <nav>
-    <div class="nav-content">
-      <div class="nav-left">
-        <h2><a href="/">{SITE_TITLE}</a></h2>
-        <div class="internal-links">
-          <HeaderLink href="/">Home</HeaderLink>
-          <HeaderLink href="/blog">Blog</HeaderLink>
-        </div>
-      </div>
-      <div class="nav-right">
-        <ThemeToggle />
-      </div>
-    </div>
-  </nav>
+<header class="container">
+  <a class="site-title" href="/">{SITE_TITLE}</a>
+  <div class="nav-right">
+    <nav>
+      <HeaderLink href="/#teaching">Teaching</HeaderLink>
+      <HeaderLink href="/#research">Research</HeaderLink>
+      <HeaderLink href="/blog">Blog</HeaderLink>
+      <HeaderLink href="/#contact">Contact</HeaderLink>
+    </nav>
+    <ThemeToggle />
+  </div>
 </header>
+
 <style>
   header {
-    margin: 0;
-    background-color: var(--header-bg);
-    box-shadow: 0 2px 8px rgba(var(--black), 5%);
-    transition: background-color 0.3s ease;
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-  }
-  h2 {
-    margin: 0;
-    font-size: 1em;
-  }
-
-  h2 a,
-  h2 a.active {
-    text-decoration: none;
-  }
-  nav {
-    width: 100%;
-  }
-  .nav-content {
-    width: 720px;
-    max-width: calc(100% - 2em);
-    margin: 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    height: var(--header-height);
   }
-  .nav-left {
+  .site-title {
+    font-size: 17px;
+    font-weight: 600;
+    border: none;
+  }
+  .site-title:hover {
+    color: var(--fg);
+  }
+  .nav-right,
+  nav {
     display: flex;
     align-items: center;
-    gap: 1em;
-  }
-  .internal-links {
-    display: flex;
-    align-items: center;
+    gap: 28px;
   }
   .nav-right {
-    display: flex;
-    align-items: center;
+    gap: 20px;
   }
-  .nav-right a {
-    display: flex;
-  }
-  @media (max-width: 720px) {
-    .nav-content {
-      padding: 0;
-    }
-    .nav-right a {
+  @media (max-width: 600px) {
+    nav {
       display: none;
     }
   }
