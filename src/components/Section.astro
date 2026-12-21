@@ -1,0 +1,38 @@
+---
+interface Props {
+  id: string;
+  title: string;
+}
+
+const { id, title } = Astro.props;
+---
+
+<section id={id}>
+  <h2>{title}</h2>
+  <slot />
+</section>
+
+<style>
+  section {
+    max-width: 600px;
+    padding: 28px 0;
+    scroll-margin-top: 24px;
+  }
+  h2 {
+    margin-bottom: 12px;
+    font-size: 2.5rem;
+    line-height: 1.1;
+  }
+  section :global(p) {
+    color: var(--body);
+    margin-bottom: 10px;
+  }
+  @media (max-width: 600px) {
+    section {
+      padding: 22px 0;
+    }
+    h2 {
+      font-size: 2rem;
+    }
+  }
+</style>
