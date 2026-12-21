@@ -21,8 +21,8 @@ const { message } = Astro.props;
   </span>
 </span>
 
-<script is:inline>
-  const closeAll = (except) => {
+<script>
+  const closeAll = (except: Element | null) => {
     document.querySelectorAll("[data-info-popup].open").forEach((el) => {
       if (el !== except) {
         el.classList.remove("open", "above");
@@ -31,7 +31,7 @@ const { message } = Astro.props;
     });
   };
 
-  const updatePosition = (wrap) => {
+  const updatePosition = (wrap: Element) => {
     const btn = wrap.querySelector(".info-btn");
     const msg = wrap.querySelector(".info-msg");
     if (!(btn instanceof HTMLElement) || !(msg instanceof HTMLElement)) return;
@@ -60,7 +60,7 @@ const { message } = Astro.props;
       return;
     }
 
-    if (target.closest(".info-btn")) {
+    if (target?.closest(".info-btn")) {
       const open = !wrap.classList.contains("open");
       closeAll(wrap);
       wrap.classList.toggle("open", open);
