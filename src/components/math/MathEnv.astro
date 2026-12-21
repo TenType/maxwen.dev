@@ -23,9 +23,9 @@ const slug = kind.toLowerCase();
   .math-env {
     margin: 1.5em 0;
     padding: 0.75em 1em;
-    border-left: 4px solid var(--math-env-color, var(--accent));
+    border-left: 3px solid var(--math-env-color, var(--accent));
     border-radius: 0 8px 8px 0;
-    background: rgba(var(--gray), 8%);
+    background: var(--raise);
   }
   .math-env-definition {
     --math-env-color: #3b82f6;
@@ -60,7 +60,8 @@ const slug = kind.toLowerCase();
   }
   .math-env-label {
     margin: 0 0 0.5em 0;
-    font-weight: 700;
+    color: var(--fg);
+    font-weight: 600;
   }
   .math-env-num::before {
     content: " " counter(math-env);
