@@ -1,28 +1,20 @@
-.blog-post {
-    list-style-type: none;
-}
-.blog-post * {
-    text-decoration: none;
-    transition: 0.3s ease;
-}
-.blog-post a {
+.blog-post a,
+.blog-post .unpublished-wrapper {
     display: flex;
     gap: 1.5rem;
     align-items: flex-start;
-}
-.blog-post a:hover h4,
-.blog-post a:hover .date {
-    color: rgb(var(--accent));
-}
-.blog-post a:hover img {
-    box-shadow: var(--box-shadow);
+    border: none;
 }
 .blog-post .thumbnail {
     flex-shrink: 0;
     width: 200px;
     height: 120px;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: 8px;
+    transition: opacity 0.15s ease;
+}
+.blog-post a:hover .thumbnail {
+    opacity: 0.85;
 }
 .blog-post .content {
     flex: 1;
@@ -33,24 +25,43 @@
     justify-content: space-between;
     align-items: baseline;
     gap: 1rem;
-    margin-bottom: 0.5rem;
+    margin-bottom: 0.35rem;
 }
 .blog-post .title {
     margin: 0;
-    line-height: 1.3;
+    font-weight: 650;
     font-size: 1.25rem;
+    line-height: 1.3;
+    transition: color 0.15s ease;
+}
+.blog-post a:hover .title {
+    color: var(--accent);
 }
 .blog-post .date {
     margin: 0;
-    color: rgb(var(--gray));
+    color: var(--muted);
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
     flex-shrink: 0;
 }
 .blog-post .description {
     margin: 0;
-    line-height: 1.5;
-    overflow: hidden;
-    color: var(--text-color);
+    color: var(--body);
+}
+.blog-post.unpublished .unpublished-wrapper {
+    cursor: default;
+}
+.blog-post.unpublished .thumbnail {
+    filter: grayscale(100%);
+    opacity: 0.6;
+}
+.blog-post.unpublished .title,
+.blog-post.unpublished .description {
+    color: var(--muted);
+}
+.blog-post.unpublished .description {
+    font-style: italic;
 }
 @media (max-width: 720px) {
     .blog-post a,
@@ -64,35 +75,6 @@
     }
     .blog-post .header-row {
         flex-direction: column;
-        align-items: flex-start;
-        gap: 0.25rem;
+        gap: 0.15rem;
     }
-}
-
-/* Unpublished posts styling */
-.blog-post.unpublished .unpublished-wrapper {
-    display: flex;
-    gap: 1.5rem;
-    align-items: flex-start;
-    cursor: default;
-}
-.blog-post.unpublished .thumbnail {
-    filter: grayscale(100%);
-}
-.blog-post.unpublished .title,
-.blog-post.unpublished .date,
-.blog-post.unpublished .description {
-    color: rgb(var(--gray));
-}
-.blog-post.unpublished .description {
-    font-style: italic;
-}
-.blog-post.unpublished:hover .title,
-.blog-post.unpublished:hover .date,
-.blog-post.unpublished:hover .description {
-    color: rgb(var(--gray));
-}
-.blog-post.unpublished:hover .thumbnail {
-    filter: grayscale(100%);
-    box-shadow: none;
 }
