@@ -1,0 +1,54 @@
+---
+import { LINKS, type LinkName } from "../consts";
+import Icon from "./Icon.astro";
+
+interface Props {
+  links: LinkName[];
+  size?: number;
+}
+
+const { links, size = 20 } = Astro.props;
+---
+
+<div class="social-links" style={`--icon-size: ${size}px`}>
+  {
+    links.map((name) => {
+      const { label, href } = LINKS[name];
+      return (
+        <a
+          href={href}
+          target={href.startsWith("/#") ? undefined : "_blank"}
+          title={label}
+        >
+          <span class="sr-only">{label}</span>
+          <Icon name={name} />
+        </a>
+      );
+    })
+  }
+</div>
+
+<style>
+  .social-links {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--icon-size) * 0.85);
+  }
+  a {
+    display: block;
+    color: var(--muted);
+    border: none;
+    transition:
+      color 0.15s ease,
+      transform 0.15s ease;
+  }
+  a:hover {
+    color: var(--fg);
+    transform: translateY(-1px);
+  }
+  svg {
+    display: block;
+    width: var(--icon-size);
+    height: var(--icon-size);
+  }
+</style>
