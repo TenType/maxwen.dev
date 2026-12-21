@@ -1,104 +1,194 @@
 ---
-import { Image } from "astro:assets";
-import { getCollection } from "astro:content";
-import BaseHead from "../components/BaseHead.astro";
-import Footer from "../components/Footer.astro";
-import FormattedDate from "../components/FormattedDate.astro";
-import Header from "../components/Header.astro";
-import { SITE_DESCRIPTION, SITE_TITLE } from "../consts";
-import "../styles/blog-post.css";
+import Lambda from "../components/Lambda.astro";
+import PostList from "../components/PostList.astro";
+import Section from "../components/Section.astro";
+import SocialLinks from "../components/SocialLinks.astro";
+import { LINKS, SITE_DESCRIPTION, SITE_TITLE } from "../consts";
+import Page from "../layouts/Page.astro";
+import { getPublishedPosts } from "../lib/posts";
 
-const posts = (await getCollection("blog")).sort(
-  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-);
-const latestPost = posts[0];
+const posts = await getPublishedPosts();
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <BaseHead
-      title={SITE_TITLE}
-      description={SITE_DESCRIPTION}
-      image={latestPost.data.thumbnail}
-    />
-    <style>
-      .latest-post {
-        margin-bottom: 1.25rem;
-      }
-      .latest-post h2 {
-        margin-bottom: 1.25rem;
-      }
-    </style>
-  </head>
-  <body>
-    <Header />
-    <main>
-      <h1>Hey! I'm Max. 👋</h1>
+<Page
+  title={SITE_TITLE}
+  description={SITE_DESCRIPTION}
+  image={posts[0]?.data.thumbnail}
+>
+  <div class="hero">
+    <div class="intro">
+      <h1>Hey! I'm Max.</h1>
       <p>
         I study computer science at <a
           href="https://www.cs.cmu.edu/"
           target="_blank">Carnegie Mellon University</a
-        >. My primary interests include safe systems programming and pedagogy,
-        most notably as an instructor for <a
-          href="https://stuco.rs/"
-          target="_blank">98-008: Intro to Rust Lang</a
-        >. As part of a research team within <a
-          href="https://s3d.cmu.edu/"
-          target="_blank"
-          >CMU's Software and Societal Systems Department (S3D)</a
-        >, my work explores the intersection of cybersecurity and machine
-        learning to build predictive threat models.
+        >. My primary interests include safe systems programming and pedagogy.
       </p>
-      <p>
-        When not at the computer, you can find me hiking or tracking down the
-        best boba in Pittsburgh!
-      </p>
-      {
-        latestPost && (
-          <section class="latest-post">
-            <h2>Latest Post</h2>
-            <div class="blog-post">
-              <a href={`/blog/${latestPost.id}/`}>
-                {latestPost.data.thumbnail && (
-                  <Image
-                    src={latestPost.data.thumbnail}
-                    alt=""
-                    class="thumbnail"
-                  />
-                )}
-                <div class="content">
-                  <div class="header-row">
-                    <h4 class="title">{latestPost.data.title}</h4>
-                    <p class="date">
-                      <FormattedDate date={latestPost.data.pubDate} />
-                    </p>
-                  </div>
-                  <p class="description">{latestPost.data.description}</p>
-                </div>
-              </a>
-            </div>
-          </section>
-        )
-      }
-      <h2>Office Hours</h2>
-      <p>
-        Fall 2026 OH for <strong>98-008 Intro to Rust Lang</strong>: At
-        <a href="https://stuco.rs/calendar" target="_blank">select times</a>
-        or by appointment
-      </p>
-      <h2>Contact</h2>
-      <p>
-        For professional inquiries, connect with me on <a
-          href="https://www.linkedin.com/in/max-wen/"
-          target="_blank">LinkedIn</a
-        > with a note that you came from this website! Alternatively, you may send
-        a message to my email address, which is the URL of this page with <strong
-          >.dev</strong
-        > replaced by <strong>@cmu.edu</strong>. My resume is available by
-        request.
-      </p>
-    </main>
-    <Footer />
-  </body>
-</html>
+      <SocialLinks links={["github", "linkedin", "email"]} />
+    </div>
+    <Lambda />
+    <a class="scroll-hint" href="#teaching" aria-label="Scroll to content">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="m6 9.5 6 6 6-6"></path>
+      </svg>
+    </a>
+  </div>
+
+  <Section id="teaching" title="Teaching">
+    <p>
+      I'm an instructor for <a href="https://stuco.rs/" target="_blank"
+        >98-008: Intro to Rust Lang</a
+      >.
+    </p>
+    <p>
+      Fall 2026 OH for <strong>98-008 Intro to Rust Lang</strong>: At
+      <a href="https://stuco.rs/calendar" target="_blank">select times</a>
+      or by appointment.
+    </p>
+  </Section>
+
+  <Section id="research" title="Research">
+    <p>
+      As part of a research team within <a
+        href="https://s3d.cmu.edu/"
+        target="_blank">CMU's Software and Societal Systems Department (S3D)</a
+      >, my work explores the intersection of cybersecurity and machine learning
+      to build predictive threat models.
+    </p>
+  </Section>
+
+  <Section id="blog" title="Blog">
+    <PostList posts={posts.slice(0, 3)} />
+    <a class="more" href="/blog">All posts →</a>
+  </Section>
+
+  <Section id="contact" title="Contact">
+    <p>
+      For professional inquiries, connect with me on <a
+        href={LINKS.linkedin.href}
+        target="_blank">LinkedIn</a
+      > with a note that you came from this website! Alternatively, you may send a
+      message to my email address, which is the URL of this page with <strong
+        >.dev</strong
+      > replaced by <strong>@cmu.edu</strong>. My resume is available by
+      request.
+    </p>
+    <p>
+      When not at the computer, you can find me hiking or tracking down the best
+      boba in Pittsburgh!
+    </p>
+  </Section>
+</Page>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    min-height: calc(100svh - var(--header-height));
+    padding-bottom: 72px;
+  }
+  .intro {
+    position: relative;
+    z-index: 1;
+  }
+  h1 {
+    margin-bottom: 22px;
+    font-size: 4.25rem;
+    line-height: 1.02;
+  }
+  .intro p {
+    max-width: 26em;
+    margin-bottom: 24px;
+    color: var(--body);
+    font-size: 19px;
+  }
+  .scroll-hint {
+    position: absolute;
+    bottom: 22px;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    color: var(--muted);
+    border: none;
+    opacity: 0.55;
+    transform: translateX(-50%);
+    transition:
+      opacity 0.2s ease,
+      color 0.15s ease;
+  }
+  .scroll-hint:hover {
+    color: var(--fg);
+    opacity: 1;
+  }
+  .scroll-hint.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .scroll-hint svg {
+    width: 22px;
+    height: 22px;
+    animation: bob 2.4s ease-in-out infinite;
+  }
+  .more {
+    color: var(--accent);
+    border: none;
+  }
+  @keyframes bob {
+    50% {
+      transform: translateY(4px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-hint svg {
+      animation: none;
+    }
+  }
+  @media (max-width: 860px) {
+    .hero {
+      grid-template-columns: 1fr;
+      align-content: center;
+      gap: 8px;
+      padding: 24px 0 88px;
+    }
+    .hero :global(.lambda) {
+      order: -1;
+    }
+    h1 {
+      font-size: 3.25rem;
+    }
+  }
+  @media (max-width: 600px) {
+    .hero {
+      padding: 8px 0 84px;
+    }
+    h1 {
+      margin-bottom: 16px;
+      font-size: 2.625rem;
+    }
+    .intro p {
+      font-size: 17px;
+    }
+  }
+</style>
+
+<script>
+  const hint = document.querySelector(".scroll-hint");
+  addEventListener(
+    "scroll",
+    () => hint?.classList.toggle("hidden", scrollY > 60),
+    { passive: true },
+  );
+</script>
