@@ -1,5 +1,5 @@
 ---
-import Lambda from "../components/Lambda.astro";
+import AsciiMorph from "../components/AsciiMorph.astro";
 import PostList from "../components/PostList.astro";
 import Section from "../components/Section.astro";
 import SocialLinks from "../components/SocialLinks.astro";
@@ -27,7 +27,7 @@ const posts = await getPublishedPosts();
       </p>
       <SocialLinks links={["github", "linkedin", "email"]} />
     </div>
-    <Lambda />
+    <AsciiMorph />
     <a class="scroll-hint" href="#teaching" aria-label="Scroll to content">
       <svg
         viewBox="0 0 24 24"
@@ -223,7 +223,7 @@ const posts = await getPublishedPosts();
       gap: 8px;
       padding: 24px 0 88px;
     }
-    .hero :global(.lambda) {
+    .hero :global(.ascii-morph) {
       order: -1;
     }
     h1 {
