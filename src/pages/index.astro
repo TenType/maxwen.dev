@@ -1,8 +1,16 @@
 ---
+import bobaTogether from "../assets/stickers/boba-together.jpg";
+import ferrisClassroom from "../assets/stickers/ferris-classroom.jpg";
+import ferrisHeart from "../assets/stickers/ferris-heart.jpg";
+import ferrisHeartOutline from "../assets/stickers/ferris-heart-outline.txt?raw";
+import plushies from "../assets/stickers/plushies.jpg";
+import ttpGraph from "../assets/stickers/ttp-graph.jpg";
 import AsciiMorph from "../components/AsciiMorph.astro";
 import PostList from "../components/PostList.astro";
 import Section from "../components/Section.astro";
 import SocialLinks from "../components/SocialLinks.astro";
+import Sticker from "../components/Sticker.astro";
+import Stickers from "../components/Stickers.astro";
 import { LINKS, SITE_DESCRIPTION, SITE_TITLE } from "../consts";
 import Page from "../layouts/Page.astro";
 import { getPublishedPosts } from "../lib/posts";
@@ -94,6 +102,22 @@ const posts = await getPublishedPosts();
         </li>
       </ul>
     </p>
+    <Stickers class="teaching-stickers">
+      <Sticker
+        class="ferris-classroom"
+        src={ferrisClassroom}
+        alt="Ferris the crab in a classroom, with Rust course slides behind it"
+        rotate={4}
+      />
+      <Sticker
+        class="ferris-heart"
+        src={ferrisHeart}
+        alt="Ferris the crab hugging a heart"
+        outline={ferrisHeartOutline}
+        rotate={-9}
+        delay={90}
+      />
+    </Stickers>
   </Section>
 
   <Section id="research" title="Research">
@@ -123,6 +147,14 @@ const posts = await getPublishedPosts();
       science pedagogy, especially involving Rust. If you are a CMU faculty member
       with roles in these areas, I'd love to connect and chat!
     </p>
+    <Stickers class="research-stickers">
+      <Sticker
+        class="ttp-graph"
+        src={ttpGraph}
+        alt="A weighted graph of MITRE ATT&CK techniques, leading from spearphishing to exfiltration"
+        rotate={-3}
+      />
+    </Stickers>
   </Section>
 
   <Section id="blog" title="Blog">
@@ -145,6 +177,21 @@ const posts = await getPublishedPosts();
       When not at the computer, you can find me hiking or tracking down the best
       boba in Pittsburgh. 🧋
     </p>
+    <Stickers class="contact-stickers">
+      <Sticker
+        class="boba-together"
+        src={bobaTogether}
+        alt="Two cups of boba side by side on a counter"
+        rotate={-5}
+      />
+      <Sticker
+        class="plushies"
+        src={plushies}
+        alt="QQ Penguin, Bill Cipher, and Bnyahaj"
+        rotate={5}
+        delay={90}
+      />
+    </Stickers>
   </Section>
 </Page>
 
@@ -206,6 +253,40 @@ const posts = await getPublishedPosts();
     color: var(--accent);
     border: none;
   }
+  .teaching-stickers {
+    aspect-ratio: 10 / 6.4;
+  }
+  .ferris-classroom {
+    top: 3%;
+    left: 0;
+    width: 70%;
+  }
+  .ferris-heart {
+    right: 0;
+    bottom: 0;
+    width: 43%;
+  }
+  .research-stickers {
+    aspect-ratio: 10 / 7.6;
+  }
+  .ttp-graph {
+    top: 2%;
+    left: 4%;
+    width: 92%;
+  }
+  .contact-stickers {
+    aspect-ratio: 10 / 7.6;
+  }
+  .boba-together {
+    top: 4%;
+    left: 2%;
+    width: 51%;
+  }
+  .plushies {
+    right: 2%;
+    bottom: 2%;
+    width: 50%;
+  }
   @keyframes bob {
     50% {
       transform: translateY(4px);
@@ -214,6 +295,49 @@ const posts = await getPublishedPosts();
   @media (prefers-reduced-motion: reduce) {
     .scroll-hint svg {
       animation: none;
+    }
+  }
+  /* While <main> spans the viewport, clip art and stickers at the screen edge.
+     Otherwise phones zoom out to fit whatever overflows. */
+  @media (max-width: 1120px) {
+    :global(main) {
+      overflow-x: clip;
+    }
+  }
+  @media (min-width: 1000px) {
+    /* Reaches down so that Ferris is stuck over the corner of the TTP graph. */
+    .teaching-stickers {
+      bottom: -72px;
+      z-index: 1;
+      aspect-ratio: 10 / 11.6;
+    }
+    .ferris-classroom {
+      width: 92%;
+    }
+    .ferris-heart {
+      width: 58%;
+    }
+    .research-stickers {
+      top: 56px;
+    }
+    .ttp-graph {
+      left: 0;
+      width: 100%;
+    }
+    /* Anchored to the bottom so that it reaches up into the blog section. */
+    .contact-stickers {
+      bottom: 0;
+      aspect-ratio: 10 / 12.6;
+    }
+    .boba-together {
+      top: 0;
+      left: 0;
+      width: 64%;
+    }
+    .plushies {
+      right: 0;
+      bottom: 0;
+      width: 60%;
     }
   }
   @media (max-width: 860px) {

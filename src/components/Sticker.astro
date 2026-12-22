@@ -1,0 +1,128 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  /** Resting angle in degrees. */
+  rotate?: number;
+  /** Milliseconds to wait before being placed, to stagger neighbors. */
+  delay?: number;
+  /** CSS polygon() points to die-cut along, instead of a white photo border. */
+  outline?: string;
+  class?: string;
+  [attribute: string]: unknown;
+}
+
+const {
+  src,
+  alt,
+  rotate = 0,
+  delay = 0,
+  outline,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<div
+  class:list={["sticker", outline ? "die-cut" : "photo", className]}
+  style={{
+    rotate: `${rotate}deg`,
+    animationDelay: `${delay}ms`,
+    "--outline": outline && `polygon(${outline.trim()})`,
+  }}
+  {...rest}
+>
+  <div class="face">
+    <Image
+      src={src}
+      alt={alt}
+      format="jpg"
+      quality={85}
+      widths={[400, 800]}
+      sizes="(min-width: 1000px) 380px, (min-width: 600px) 420px, 80vw"
+    />
+  </div>
+</div>
+
+<style>
+  .sticker {
+    position: absolute;
+    /* Keeps each sticker on its own layer, so that placing one only moves a
+       finished picture instead of repainting it and its shadow every frame. */
+    will-change: scale, opacity;
+  }
+  .sticker :global(img) {
+    display: block;
+    width: 100%;
+  }
+  .photo :global(img) {
+    border: 8px solid #fff;
+    border-radius: 6px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 18%),
+      0 6px 18px rgb(0 0 0 / 16%);
+  }
+  /* box-shadow would be clipped by the outline, so this needs a filter. */
+  .die-cut .face {
+    filter: drop-shadow(0 4px 8px rgb(0 0 0 / 22%));
+  }
+  .die-cut :global(img) {
+    border-radius: 0;
+    clip-path: var(--outline);
+  }
+  .waiting {
+    opacity: 0;
+  }
+  .placed {
+    animation: place 0.34s backwards;
+  }
+  @keyframes place {
+    from {
+      opacity: 0;
+      scale: 1.6;
+      animation-timing-function: cubic-bezier(0.4, 0, 0.8, 0.8);
+    }
+    30% {
+      opacity: 1;
+    }
+    65% {
+      scale: 0.96;
+      animation-timing-function: ease-out;
+    }
+    to {
+      scale: 1;
+    }
+  }
+  @media (max-width: 600px) {
+    .photo :global(img) {
+      border-width: 6px;
+    }
+  }
+</style>
+
+<script>
+  // Stickers are only hidden from here, so they still show without JavaScript.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting) continue;
+          observer.unobserve(target);
+          // Don't place a sticker before its image can be drawn.
+          const ready = target.querySelector("img")?.decode();
+          Promise.resolve(ready)
+            .catch(() => {})
+            .then(() => target.classList.replace("waiting", "placed"));
+        }
+      },
+      { threshold: 0.15 },
+    );
+    document.querySelectorAll(".sticker").forEach((sticker) => {
+      sticker.classList.add("waiting");
+      observer.observe(sticker);
+    });
+  }
+</script>
