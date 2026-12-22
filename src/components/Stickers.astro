@@ -1,0 +1,34 @@
+---
+// A board of overlapping stickers. It sits to the right of its section when
+// there is room, and below the section's text otherwise. Stickers are
+// positioned in percentages, so they scale with the board.
+interface Props {
+  class?: string;
+  [attribute: string]: unknown;
+}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<div class:list={["stickers", className]} {...rest}>
+  <slot />
+</div>
+
+<style>
+  .stickers {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    margin: 40px auto 8px;
+    pointer-events: none;
+  }
+  @media (min-width: 1000px) {
+    .stickers {
+      position: absolute;
+      left: calc(100% + 48px);
+      width: calc(min(100vw, 1120px) - 2 * var(--gutter) - 620px);
+      max-width: none;
+      margin: 0;
+    }
+  }
+</style>
