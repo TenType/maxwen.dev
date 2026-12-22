@@ -1,14 +1,10 @@
 import { GLYPHS } from "./config";
 
-export type ColorName = "accent" | "fg";
+export type Theme = { color: string; dark: boolean };
 
-export type Theme = { colors: Record<ColorName, string>; dark: boolean };
-
-export type Glyph = { char: string; color: ColorName; alpha: number };
+export type Glyph = { char: string; alpha: number };
 
 const LEVELS = GLYPHS.map((level) => [...level]);
-
-const pick = <T>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 
 /**
  * Picks a glyph for a cell given its tone, from 0 (black) to 1 (white). Heavy
@@ -17,9 +13,9 @@ const pick = <T>(items: T[]) => items[Math.floor(Math.random() * items.length)];
  */
 export function shade(tone: number, { dark }: Theme): Glyph {
     const ink = dark ? tone : 1 - tone;
+    const chars = LEVELS[Math.round(ink * (LEVELS.length - 1))];
     return {
-        char: pick(LEVELS[Math.round(ink * (LEVELS.length - 1))]),
-        color: Math.random() < (ink - 0.5) * 1.4 ? "fg" : "accent",
-        alpha: Math.min(1, 0.5 + 0.7 * ink),
+        char: chars[Math.floor(Math.random() * chars.length)],
+        alpha: Math.min(1, 0.3 + 0.7 * ink),
     };
 }

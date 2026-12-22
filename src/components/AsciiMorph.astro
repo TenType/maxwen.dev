@@ -36,10 +36,7 @@
   const cssVar = (name: string) =>
     getComputedStyle(root).getPropertyValue(name).trim();
   const currentTheme = (): Theme => ({
-    colors: {
-      accent: cssVar("--accent"),
-      fg: cssVar("--fg"),
-    },
+    color: cssVar("--accent"),
     dark: root.classList.contains("dark"),
   });
   const currentScale = () => queries.find((q) => q.media.matches)?.scale ?? 1;

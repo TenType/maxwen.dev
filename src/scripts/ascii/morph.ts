@@ -29,12 +29,12 @@ type Particle = {
     retired: boolean;
 };
 
-export type AsciiMorphOptions = {
+type AsciiMorphOptions = {
     arts: AsciiArt[];
     theme: Theme;
     fontFamily: string;
-    scale?: number;
-    animate?: boolean;
+    scale: number;
+    animate: boolean;
 };
 
 const WIDTH = 440;
@@ -56,7 +56,7 @@ const easeInOut = (t: number) =>
 /** Draws `arts` on a canvas one at a time, morphing each into the next. */
 export function mountAsciiMorph(
     canvas: HTMLCanvasElement,
-    { arts, theme, fontFamily, scale = 1, animate = true }: AsciiMorphOptions,
+    { arts, theme, fontFamily, scale, animate }: AsciiMorphOptions,
 ) {
     const ctx = canvas.getContext("2d")!;
     let index = 0;
@@ -180,9 +180,9 @@ export function mountAsciiMorph(
         ctx.font = `500 ${FONT_SIZE}px ${fontFamily}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
+        ctx.fillStyle = theme.color;
         for (const p of particles) {
             ctx.globalAlpha = p.alpha;
-            ctx.fillStyle = theme.colors[p.glyph.color];
             ctx.fillText(p.glyph.char, p.x + p.dx, p.y + p.dy);
         }
         ctx.globalAlpha = 1;
