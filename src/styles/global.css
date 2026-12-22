@@ -5,9 +5,8 @@
     --fg: #1c1c21;
     --body: #34363e;
     --muted: #6b6d77;
-    --accent: #2a64d8;
-    --accent-soft: #5d8ae6;
-    --underline: rgb(42 100 216 / 45%);
+    --accent: #1a45a8;
+    --underline: rgb(26 69 168 / 45%);
     --code-bg: rgb(229 233 240);
     --font-sans: var(--font-red-hat-text);
     --font-mono: monospace;
@@ -24,7 +23,6 @@
     --body: #c9cbd2;
     --muted: #8a8d98;
     --accent: #4c8dff;
-    --accent-soft: #9ec0ff;
     --underline: rgb(76 141 255 / 60%);
     --code-bg: rgb(34 41 57);
     color-scheme: dark;

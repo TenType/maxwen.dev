@@ -1,0 +1,64 @@
+<div class="ascii-morph">
+  <canvas aria-hidden="true"></canvas>
+</div>
+
+<style>
+  .ascii-morph {
+    display: flex;
+    justify-content: center;
+  }
+  canvas {
+    display: block;
+    pointer-events: none;
+  }
+</style>
+
+<script>
+  import { ARTS } from "../scripts/ascii/art";
+  import { mountAsciiMorph } from "../scripts/ascii/morph";
+  import type { Theme } from "../scripts/ascii/shading";
+
+  const SCALES: [string, number][] = [
+    ["(max-width: 600px)", 0.62],
+    ["(max-width: 860px)", 0.8],
+  ];
+
+  const root = document.documentElement;
+  const canvas = document.querySelector<HTMLCanvasElement>(
+    ".ascii-morph canvas",
+  )!;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const queries = SCALES.map(([query, scale]) => ({
+    media: matchMedia(query),
+    scale,
+  }));
+
+  const cssVar = (name: string) =>
+    getComputedStyle(root).getPropertyValue(name).trim();
+  const currentTheme = (): Theme => ({
+    colors: {
+      accent: cssVar("--accent"),
+      fg: cssVar("--fg"),
+    },
+    dark: root.classList.contains("dark"),
+  });
+  const currentScale = () => queries.find((q) => q.media.matches)?.scale ?? 1;
+
+  const morph = mountAsciiMorph(canvas, {
+    arts: ARTS,
+    theme: currentTheme(),
+    fontFamily: cssVar("--font-mono"),
+    scale: currentScale(),
+    animate: !reducedMotion.matches,
+  });
+
+  queries.forEach(({ media }) =>
+    media.addEventListener("change", () => morph.setScale(currentScale())),
+  );
+  reducedMotion.addEventListener("change", () =>
+    morph.setAnimate(!reducedMotion.matches),
+  );
+  new MutationObserver(() => morph.setTheme(currentTheme())).observe(root, {
+    attributeFilter: ["class"],
+  });
+</script>
