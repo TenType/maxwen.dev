@@ -15,3 +15,6 @@ export const HOLD_MS = 4500;
 export const MOVE_MS = 1300;
 /** Maximum random delay before a glyph starts moving. */
 export const STAGGER_MS = 500;
+
+/** How far around the cursor glyphs are pushed away, in pixels. */
+export const PUSH_RADIUS = 36;

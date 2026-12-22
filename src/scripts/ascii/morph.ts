@@ -1,19 +1,26 @@
 import type { AsciiArt, Cell } from "./art";
-import { FONT_SIZE, HOLD_MS, MOVE_MS, STAGGER_MS } from "./config";
+import { FONT_SIZE, HOLD_MS, MOVE_MS, PUSH_RADIUS, STAGGER_MS } from "./config";
 import { matchPoints } from "./match";
 import { shade, type Glyph, type Theme } from "./shading";
 
+type Point = { x: number; y: number };
+
 type Particle = {
-    /** Resting position, before the pointer pushes the particle away. */
+    /** Position within the drawing, or on the way to it during a morph. */
     x: number;
     y: number;
-    /** Offset from the resting position. */
+    /** How far the pointer has pushed the particle, until the next morph. */
+    pushX: number;
+    pushY: number;
+    /** Drawn offset from the position, which eases towards the push. */
     dx: number;
     dy: number;
+    /** Distance the pointer keeps from the particle, varied to look loose. */
+    reach: number;
     alpha: number;
     glyph: Glyph;
     /** Where the particle was when the current morph started. */
-    from: { x: number; y: number; alpha: number };
+    from: Point & { alpha: number };
     cell: Cell;
     /** Glyph to switch to halfway through the current morph. */
     next: Glyph | null;
@@ -38,9 +45,7 @@ const FULL_HEIGHT = HEIGHT + PAD * 2;
 
 const MORPH_MS = MOVE_MS + STAGGER_MS;
 
-const POINTER_RADIUS = 80;
-const POINTER_PUSH = 46;
-const POINTER_EASE_MS = 70;
+const PUSH_EASE_MS = 50;
 const SWAP_CHANCE = 0.001;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -57,7 +62,9 @@ export function mountAsciiMorph(
     let index = 0;
     /** Time since the current morph started. */
     let clock = MORPH_MS;
-    let pointer: { x: number; y: number } | null = null;
+    let pointer: Point | null = null;
+    /** Where the pointer was when it last pushed the particles. */
+    let lastPointer: Point | null = null;
     let frameId = 0;
     let last = 0;
     let visible = false;
@@ -69,8 +76,11 @@ export function mountAsciiMorph(
         return {
             x: cell.x,
             y: cell.y,
+            pushX: 0,
+            pushY: 0,
             dx: Math.cos(angle) * offset,
             dy: Math.sin(angle) * offset,
+            reach: PUSH_RADIUS * (0.6 + Math.random() * 0.4),
             alpha: glyph.alpha,
             glyph,
             from: { x: cell.x, y: cell.y, alpha: glyph.alpha },
@@ -84,6 +94,12 @@ export function mountAsciiMorph(
     const morphToNext = () => {
         index = (index + 1) % arts.length;
         clock = 0;
+        // Set off from wherever the pointer left each particle.
+        for (const p of particles) {
+            p.x += p.dx;
+            p.y += p.dy;
+            p.dx = p.dy = p.pushX = p.pushY = 0;
+        }
         const moved = new Set<Particle>();
         const filled = new Set<Cell>();
         particles = matchPoints(particles, arts[index]).map(
@@ -95,7 +111,7 @@ export function mountAsciiMorph(
                 moved.add(source);
                 filled.add(cell);
                 return Object.assign(particle, {
-                    from: { x: source.cell.x, y: source.cell.y, alpha },
+                    from: { x: source.x, y: source.y, alpha },
                     cell,
                     next: shade(cell.tone, theme),
                     delay: Math.random() * STAGGER_MS,
@@ -120,26 +136,39 @@ export function mountAsciiMorph(
         if (clock >= MORPH_MS) particles = particles.filter((p) => !p.retired);
     };
 
-    const updateOffsets = (dt: number) => {
-        const k = 1 - Math.exp(-dt / POINTER_EASE_MS);
+    /** Shoves particles out of the way along the pointer's latest path. */
+    const pushParticles = () => {
+        if (!pointer || pointer === lastPointer) return;
         const rect = canvas.getBoundingClientRect();
-        const mx = pointer
-            ? (pointer.x - rect.left) / scale - FULL_WIDTH / 2
-            : Infinity;
-        const my = pointer
-            ? (pointer.y - rect.top) / scale - FULL_HEIGHT / 2
-            : Infinity;
-        for (const p of particles) {
-            const dx = p.x - mx;
-            const dy = p.y - my;
-            const d = Math.hypot(dx, dy);
-            let push = 0;
-            if (d < POINTER_RADIUS) {
-                const f = 1 - d / POINTER_RADIUS;
-                push = (POINTER_PUSH * f * f * (3 - 2 * f)) / (d || 1);
+        const toCanvas = ({ x, y }: Point) => ({
+            x: (x - rect.left) / scale - FULL_WIDTH / 2,
+            y: (y - rect.top) / scale - FULL_HEIGHT / 2,
+        });
+        const from = toCanvas(lastPointer ?? pointer);
+        const to = toCanvas(pointer);
+        lastPointer = pointer;
+        // Move in small steps so that a fast pointer doesn't skip particles.
+        const distance = Math.hypot(to.x - from.x, to.y - from.y);
+        const steps = Math.max(1, Math.ceil(distance / (PUSH_RADIUS / 4)));
+        for (let i = 1; i <= steps; i++) {
+            const x = lerp(from.x, to.x, i / steps);
+            const y = lerp(from.y, to.y, i / steps);
+            for (const p of particles) {
+                const dx = p.x + p.pushX - x;
+                const dy = p.y + p.pushY - y;
+                const d = Math.hypot(dx, dy) || 1;
+                if (d >= p.reach) continue;
+                p.pushX += dx * (p.reach / d - 1);
+                p.pushY += dy * (p.reach / d - 1);
             }
-            p.dx += ((push && dx * push) - p.dx) * k;
-            p.dy += ((push && dy * push) - p.dy) * k;
+        }
+    };
+
+    const easeOffsets = (dt: number) => {
+        const k = 1 - Math.exp(-dt / PUSH_EASE_MS);
+        for (const p of particles) {
+            p.dx += (p.pushX - p.dx) * k;
+            p.dy += (p.pushY - p.dy) * k;
         }
     };
 
@@ -175,7 +204,8 @@ export function mountAsciiMorph(
                 }
             }
         }
-        updateOffsets(dt);
+        pushParticles();
+        easeOffsets(dt);
         draw();
         frameId = requestAnimationFrame(step);
     };
@@ -205,7 +235,7 @@ export function mountAsciiMorph(
         pointer = { x: e.clientX, y: e.clientY };
     };
     const onPointerLeave = () => {
-        pointer = null;
+        pointer = lastPointer = null;
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
@@ -244,7 +274,7 @@ export function mountAsciiMorph(
             stop();
             clock = MORPH_MS;
             updateMorph();
-            for (const p of particles) p.dx = p.dy = 0;
+            for (const p of particles) p.dx = p.dy = p.pushX = p.pushY = 0;
             draw();
         },
     };
