@@ -1,30 +1,34 @@
 import type { AsciiArt, Cell } from "./art";
-import { FONT_SIZE, HOLD_MS, MOVE_MS, PUSH_RADIUS, STAGGER_MS } from "./config";
-import { matchPoints } from "./match";
+import {
+    CELL_HEIGHT,
+    CELL_WIDTH,
+    FONT_SIZE,
+    HOLD_MS,
+    MOVE_MS,
+    PUSH_RADIUS,
+    STAGGER_MS,
+} from "./config";
+import { matchPoints, type Point } from "./match";
 import { shade, type Glyph, type Theme } from "./shading";
 
-type Point = { x: number; y: number };
-
 type Particle = {
-    /** Position within the drawing, or on the way to it during a morph. */
     x: number;
     y: number;
-    /** How far the pointer has pushed the particle, until the next morph. */
-    pushX: number;
-    pushY: number;
-    /** Drawn offset from the position, which eases towards the push. */
+    /** Drawn offset from the position, which eases to zero after a push. */
     dx: number;
     dy: number;
     /** Distance the pointer keeps from the particle, varied to look loose. */
     reach: number;
     alpha: number;
     glyph: Glyph;
-    /** Where the particle was when the current morph started. */
+    /** Where the particle set off from, and its alpha before the morph. */
     from: Point & { alpha: number };
     cell: Cell;
     /** Glyph to switch to halfway through the current morph. */
     next: Glyph | null;
     delay: number;
+    /** Whether the pointer has stopped the particle until the next morph. */
+    stopped: boolean;
     /** Fades out during the current morph because its cell is already taken. */
     retired: boolean;
 };
@@ -37,15 +41,20 @@ type AsciiMorphOptions = {
     animate: boolean;
 };
 
-const WIDTH = 440;
-const HEIGHT = 400;
+/** Space around the drawings for glyphs that are pushed out of them. */
 const PAD = 110;
-const FULL_WIDTH = WIDTH + PAD * 2;
-const FULL_HEIGHT = HEIGHT + PAD * 2;
+const WIDTH = 440 + PAD * 2;
+const HEIGHT = 400 + PAD * 2;
 
 const MORPH_MS = MOVE_MS + STAGGER_MS;
 
 const PUSH_EASE_MS = 50;
+/** Progress at which a particle is visibly moving, so the pointer stops it. */
+const MOVING = 0.05;
+/** Closest that a pushed particle gets to its neighbors before moving them. */
+const SPACING = Math.min(CELL_WIDTH, CELL_HEIGHT) * 0.9;
+/** How far from the pointer particles can still be moved by their neighbors. */
+const NUDGE_RADIUS = PUSH_RADIUS * 3;
 const SWAP_CHANCE = 0.001;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -76,8 +85,6 @@ export function mountAsciiMorph(
         return {
             x: cell.x,
             y: cell.y,
-            pushX: 0,
-            pushY: 0,
             dx: Math.cos(angle) * offset,
             dy: Math.sin(angle) * offset,
             reach: PUSH_RADIUS * (0.6 + Math.random() * 0.4),
@@ -87,6 +94,7 @@ export function mountAsciiMorph(
             cell,
             next: null,
             delay: 0,
+            stopped: false,
             retired: false,
         };
     });
@@ -94,55 +102,107 @@ export function mountAsciiMorph(
     const morphToNext = () => {
         index = (index + 1) % arts.length;
         clock = 0;
-        // Set off from wherever the pointer left each particle.
-        for (const p of particles) {
-            p.x += p.dx;
-            p.y += p.dy;
-            p.dx = p.dy = p.pushX = p.pushY = 0;
-        }
         const moved = new Set<Particle>();
         const filled = new Set<Cell>();
         particles = matchPoints(particles, arts[index]).map(
             ([source, cell]) => {
                 // A source shared by several cells splits into faded-in copies.
-                const particle = moved.has(source) ? { ...source } : source;
-                const alpha = moved.has(source) ? 0 : source.glyph.alpha;
+                const split = moved.has(source);
+                const particle = split ? { ...source } : source;
+                const alpha = split ? 0 : source.glyph.alpha;
                 const retired = filled.has(cell);
                 moved.add(source);
                 filled.add(cell);
                 return Object.assign(particle, {
+                    alpha,
                     from: { x: source.x, y: source.y, alpha },
                     cell,
                     next: shade(cell.tone, theme),
                     delay: Math.random() * STAGGER_MS,
+                    stopped: false,
                     retired,
                 });
             },
         );
     };
 
+    /** How far a particle is through the current morph, from 0 to 1. */
+    const progress = (p: Particle) =>
+        easeInOut(clamp01((clock - p.delay) / MOVE_MS));
+
     const updateMorph = () => {
         for (const p of particles) {
-            const t = easeInOut(clamp01((clock - p.delay) / MOVE_MS));
+            const t = progress(p);
             if (p.next && t >= 0.5) {
                 p.glyph = p.next;
                 p.next = null;
             }
             const alpha = p.retired ? 0 : (p.next ?? p.glyph).alpha;
+            p.alpha = lerp(p.from.alpha, alpha, t);
+            if (p.stopped) continue;
             p.x = lerp(p.from.x, p.cell.x, t);
             p.y = lerp(p.from.y, p.cell.y, t);
-            p.alpha = lerp(p.from.alpha, alpha, t);
         }
         if (clock >= MORPH_MS) particles = particles.filter((p) => !p.retired);
     };
 
-    /** Shoves particles out of the way along the pointer's latest path. */
-    const pushParticles = () => {
+    /**
+     * Pushes a particle that is too close to a point out to the given distance,
+     * without making it late for its cell. Returns whether it was pushed.
+     */
+    const pushAway = (p: Particle, point: Point, distance: number) => {
+        const dx = p.x - point.x;
+        const dy = p.y - point.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= distance || d === 0) return false;
+        const x = dx * (distance / d - 1);
+        const y = dy * (distance / d - 1);
+        p.x += x;
+        p.y += y;
+        p.dx -= x;
+        p.dy -= y;
+        const t = progress(p);
+        if (t < 1) {
+            p.from.x += x / (1 - t);
+            p.from.y += y / (1 - t);
+        }
+        return true;
+    };
+
+    /**
+     * Pushes particles away from the pointer, along with any in their way. Only
+     * the ones pushed directly stop, or else the pile would keep growing.
+     */
+    const pushFrom = (point: Point) => {
+        const pushed = new Set<Particle>();
+        const solid = particles.filter((p) => !p.retired);
+        for (const p of solid) {
+            if (!pushAway(p, point, p.reach)) continue;
+            if (progress(p) >= MOVING) p.stopped = true;
+            pushed.add(p);
+        }
+        if (!pushed.size) return;
+        // Work outwards so that a push travels through a pile in one pass.
+        const nearby = solid
+            .map((p) => ({ p, d: Math.hypot(p.x - point.x, p.y - point.y) }))
+            .filter(({ d }) => d < NUDGE_RADIUS)
+            .sort((a, b) => a.d - b.d);
+        nearby.forEach(({ p, d }, i) => {
+            if (!pushed.has(p)) return;
+            for (let j = i + 1; j < nearby.length; j++) {
+                const other = nearby[j];
+                if (other.d - d >= SPACING) break;
+                if (pushAway(other.p, p, SPACING)) pushed.add(other.p);
+            }
+        });
+    };
+
+    const followPointer = () => {
         if (!pointer || pointer === lastPointer) return;
         const rect = canvas.getBoundingClientRect();
         const toCanvas = ({ x, y }: Point) => ({
-            x: (x - rect.left) / scale - FULL_WIDTH / 2,
-            y: (y - rect.top) / scale - FULL_HEIGHT / 2,
+            x: (x - rect.left) / scale - WIDTH / 2,
+            y: (y - rect.top) / scale - HEIGHT / 2,
         });
         const from = toCanvas(lastPointer ?? pointer);
         const to = toCanvas(pointer);
@@ -151,32 +211,26 @@ export function mountAsciiMorph(
         const distance = Math.hypot(to.x - from.x, to.y - from.y);
         const steps = Math.max(1, Math.ceil(distance / (PUSH_RADIUS / 4)));
         for (let i = 1; i <= steps; i++) {
-            const x = lerp(from.x, to.x, i / steps);
-            const y = lerp(from.y, to.y, i / steps);
-            for (const p of particles) {
-                const dx = p.x + p.pushX - x;
-                const dy = p.y + p.pushY - y;
-                const d = Math.hypot(dx, dy) || 1;
-                if (d >= p.reach) continue;
-                p.pushX += dx * (p.reach / d - 1);
-                p.pushY += dy * (p.reach / d - 1);
-            }
+            pushFrom({
+                x: lerp(from.x, to.x, i / steps),
+                y: lerp(from.y, to.y, i / steps),
+            });
         }
     };
 
     const easeOffsets = (dt: number) => {
-        const k = 1 - Math.exp(-dt / PUSH_EASE_MS);
+        const k = Math.exp(-dt / PUSH_EASE_MS);
         for (const p of particles) {
-            p.dx += (p.pushX - p.dx) * k;
-            p.dy += (p.pushY - p.dy) * k;
+            p.dx *= k;
+            p.dy *= k;
         }
     };
 
     const draw = () => {
-        const ratio = (window.devicePixelRatio || 1) * scale;
+        const ratio = window.devicePixelRatio * scale;
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-        ctx.clearRect(0, 0, FULL_WIDTH, FULL_HEIGHT);
-        ctx.translate(FULL_WIDTH / 2, FULL_HEIGHT / 2);
+        ctx.clearRect(0, 0, WIDTH, HEIGHT);
+        ctx.translate(WIDTH / 2, HEIGHT / 2);
         ctx.font = `500 ${FONT_SIZE}px ${fontFamily}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -185,7 +239,6 @@ export function mountAsciiMorph(
             ctx.globalAlpha = p.alpha;
             ctx.fillText(p.glyph.char, p.x + p.dx, p.y + p.dy);
         }
-        ctx.globalAlpha = 1;
     };
 
     const step = (now: number) => {
@@ -204,7 +257,7 @@ export function mountAsciiMorph(
                 }
             }
         }
-        pushParticles();
+        followPointer();
         easeOffsets(dt);
         draw();
         frameId = requestAnimationFrame(step);
@@ -222,24 +275,21 @@ export function mountAsciiMorph(
     };
 
     const resize = () => {
-        const ratio = window.devicePixelRatio || 1;
-        canvas.style.width = `${FULL_WIDTH * scale}px`;
-        canvas.style.height = `${FULL_HEIGHT * scale}px`;
+        const ratio = window.devicePixelRatio * scale;
+        canvas.style.width = `${WIDTH * scale}px`;
+        canvas.style.height = `${HEIGHT * scale}px`;
         canvas.style.margin = `${-PAD * scale}px`;
-        canvas.width = FULL_WIDTH * scale * ratio;
-        canvas.height = FULL_HEIGHT * scale * ratio;
+        canvas.width = WIDTH * ratio;
+        canvas.height = HEIGHT * ratio;
         draw();
     };
 
-    const onPointerMove = (e: PointerEvent) => {
+    window.addEventListener("pointermove", (e) => {
         pointer = { x: e.clientX, y: e.clientY };
-    };
-    const onPointerLeave = () => {
+    });
+    document.addEventListener("pointerleave", () => {
         pointer = lastPointer = null;
-    };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    document.addEventListener("pointerleave", onPointerLeave);
+    });
     new IntersectionObserver(([entry]) => {
         visible = entry.isIntersecting;
         if (visible) start();
@@ -273,8 +323,11 @@ export function mountAsciiMorph(
             }
             stop();
             clock = MORPH_MS;
+            for (const p of particles) {
+                p.dx = p.dy = 0;
+                p.stopped = false;
+            }
             updateMorph();
-            for (const p of particles) p.dx = p.dy = p.pushX = p.pushY = 0;
             draw();
         },
     };

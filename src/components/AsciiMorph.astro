@@ -18,9 +18,9 @@
   import { mountAsciiMorph } from "../scripts/ascii/morph";
   import type { Theme } from "../scripts/ascii/shading";
 
-  const SCALES: [string, number][] = [
-    ["(max-width: 600px)", 0.62],
-    ["(max-width: 860px)", 0.8],
+  const scales = [
+    { media: matchMedia("(max-width: 600px)"), scale: 0.62 },
+    { media: matchMedia("(max-width: 860px)"), scale: 0.8 },
   ];
 
   const root = document.documentElement;
@@ -28,10 +28,6 @@
     ".ascii-morph canvas",
   )!;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const queries = SCALES.map(([query, scale]) => ({
-    media: matchMedia(query),
-    scale,
-  }));
 
   const cssVar = (name: string) =>
     getComputedStyle(root).getPropertyValue(name).trim();
@@ -39,7 +35,8 @@
     color: cssVar("--accent"),
     dark: root.classList.contains("dark"),
   });
-  const currentScale = () => queries.find((q) => q.media.matches)?.scale ?? 1;
+  const currentScale = () =>
+    scales.find(({ media }) => media.matches)?.scale ?? 1;
 
   const morph = mountAsciiMorph(canvas, {
     arts: ARTS,
@@ -49,7 +46,7 @@
     animate: !reducedMotion.matches,
   });
 
-  queries.forEach(({ media }) =>
+  scales.forEach(({ media }) =>
     media.addEventListener("change", () => morph.setScale(currentScale())),
   );
   reducedMotion.addEventListener("change", () =>
