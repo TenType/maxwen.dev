@@ -1,6 +1,6 @@
 import { GLYPHS } from "./config";
 
-export type Theme = { color: string; dark: boolean };
+export type Theme = { color: string; fontFamily: string; dark: boolean };
 
 export type Glyph = { char: string; alpha: number };
 

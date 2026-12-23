@@ -33,6 +33,7 @@
     getComputedStyle(root).getPropertyValue(name).trim();
   const currentTheme = (): Theme => ({
     color: cssVar("--accent"),
+    fontFamily: cssVar("--font-mono"),
     dark: root.classList.contains("dark"),
   });
   const currentScale = () =>
@@ -41,7 +42,6 @@
   const morph = mountAsciiMorph(canvas, {
     arts: ARTS,
     theme: currentTheme(),
-    fontFamily: cssVar("--font-mono"),
     scale: currentScale(),
     animate: !reducedMotion.matches,
   });
@@ -52,7 +52,13 @@
   reducedMotion.addEventListener("change", () =>
     morph.setAnimate(!reducedMotion.matches),
   );
-  new MutationObserver(() => morph.setTheme(currentTheme())).observe(root, {
+  const updateTheme = () => morph.setTheme(currentTheme());
+  new MutationObserver(updateTheme).observe(root, {
     attributeFilter: ["class"],
   });
+  // Safari can run this script before the stylesheets load, when the variables
+  // are still empty and the glyphs would be drawn in black.
+  document
+    .querySelectorAll('link[rel="stylesheet"]')
+    .forEach((link) => link.addEventListener("load", updateTheme));
 </script>

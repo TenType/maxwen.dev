@@ -36,7 +36,6 @@ type Particle = {
 type AsciiMorphOptions = {
     arts: AsciiArt[];
     theme: Theme;
-    fontFamily: string;
     scale: number;
     animate: boolean;
 };
@@ -65,7 +64,7 @@ const easeInOut = (t: number) =>
 /** Draws `arts` on a canvas one at a time, morphing each into the next. */
 export function mountAsciiMorph(
     canvas: HTMLCanvasElement,
-    { arts, theme, fontFamily, scale, animate }: AsciiMorphOptions,
+    { arts, theme, scale, animate }: AsciiMorphOptions,
 ) {
     const ctx = canvas.getContext("2d")!;
     let index = 0;
@@ -77,6 +76,8 @@ export function mountAsciiMorph(
     let frameId = 0;
     let last = 0;
     let visible = false;
+    /** Canvas pixels per unit of the drawing, as of the last resize. */
+    let ratio = 0;
 
     let particles = arts[0].map((cell): Particle => {
         const glyph = shade(cell.tone, theme);
@@ -227,11 +228,10 @@ export function mountAsciiMorph(
     };
 
     const draw = () => {
-        const ratio = window.devicePixelRatio * scale;
         ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
         ctx.clearRect(0, 0, WIDTH, HEIGHT);
         ctx.translate(WIDTH / 2, HEIGHT / 2);
-        ctx.font = `500 ${FONT_SIZE}px ${fontFamily}`;
+        ctx.font = `500 ${FONT_SIZE}px ${theme.fontFamily}`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillStyle = theme.color;
@@ -239,6 +239,18 @@ export function mountAsciiMorph(
             ctx.globalAlpha = p.alpha;
             ctx.fillText(p.glyph.char, p.x + p.dx, p.y + p.dy);
         }
+    };
+
+    const currentRatio = () => window.devicePixelRatio * scale;
+
+    const resize = () => {
+        ratio = currentRatio();
+        canvas.style.width = `${WIDTH * scale}px`;
+        canvas.style.height = `${HEIGHT * scale}px`;
+        canvas.style.margin = `${-PAD * scale}px`;
+        canvas.width = WIDTH * ratio;
+        canvas.height = HEIGHT * ratio;
+        draw();
     };
 
     const step = (now: number) => {
@@ -259,7 +271,8 @@ export function mountAsciiMorph(
         }
         followPointer();
         easeOffsets(dt);
-        draw();
+        if (ratio !== currentRatio()) resize();
+        else draw();
         frameId = requestAnimationFrame(step);
     };
 
@@ -274,16 +287,11 @@ export function mountAsciiMorph(
         frameId = 0;
     };
 
-    const resize = () => {
-        const ratio = window.devicePixelRatio * scale;
-        canvas.style.width = `${WIDTH * scale}px`;
-        canvas.style.height = `${HEIGHT * scale}px`;
-        canvas.style.margin = `${-PAD * scale}px`;
-        canvas.width = WIDTH * ratio;
-        canvas.height = HEIGHT * ratio;
-        draw();
-    };
-
+    // The pixel ratio changes when zooming or moving to another display. Without
+    // an animation running, nothing else would notice.
+    window.addEventListener("resize", () => {
+        if (ratio !== currentRatio()) resize();
+    });
     window.addEventListener("pointermove", (e) => {
         pointer = { x: e.clientX, y: e.clientY };
     });
